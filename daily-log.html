@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Site Log">
+<title>Site Log — 4429 Buttermilk</title>
+<style>
+:root {
+  --bg: #0d1117; --card: #161c28; --card2: #1e2738;
+  --text: #e8eefc; --muted: #6b7d99; --border: #252f42;
+  --accent: #58a6ff; --green: #3dd68c; --yellow: #facc15;
+  --red: #f87171; --orange: #fb923c;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  min-height: 100vh; font-size: 16px; line-height: 1.5;
+  padding-bottom: 80px; /* space for bottom nav */
+}
+
+/* ══ Bottom nav (mobile-first) ══ */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item {
+  flex: 1; padding: 12px 4px 10px;
+  text-align: center; cursor: pointer;
+  color: var(--muted); font-size: 0.7rem; font-weight: 600;
+  letter-spacing: 0.03em; text-transform: uppercase;
+  transition: color 0.15s;
+  -webkit-user-select: none; user-select: none;
+}
+.nav-item .nav-icon { font-size: 1.4rem; display: block; margin-bottom: 2px; }
+.nav-item.active { color: var(--accent); }
+
+/* ══ Header ══ */
+header {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px 12px;
+  position: sticky; top: 0; z-index: 100;
+}
+.header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+header h1 { font-size: 1.05rem; font-weight: 700; }
+.project-badge {
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 4px 12px;
+  font-size: 0.78rem; color: var(--muted); font-weight: 600;
+}
+.date-row { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
+.date-display {
+  font-size: 0.88rem; color: var(--accent); font-weight: 600; cursor: pointer;
+}
+.date-display:hover { opacity: 0.8; }
+input[type=date] {
+  background: var(--card2); border: 1px solid var(--border);
+  color: var(--text); padding: 5px 10px; border-radius: 7px; font-size: 0.85rem;
+  display: none;
+}
+input[type=date].visible { display: inline; }
+.today-chip {
+  background: var(--accent); color: #0d1117; border-radius: 10px;
+  padding: 2px 8px; font-size: 0.7rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+
+/* ══ Tabs / Pages ══ */
+.page { display: none; }
+.page.active { display: block; }
+.container { max-width: 680px; margin: 0 auto; padding: 16px; }
+
+/* ══ TODAY PAGE ══ */
+
+/* Status bar */
+.status-bar {
+  display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.stat-pill {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 20px; padding: 6px 14px;
+  font-size: 0.78rem; display: flex; align-items: center; gap: 5px;
+}
+.stat-pill.has-issues { border-color: var(--yellow); color: var(--yellow); }
+.stat-pill.has-co { border-color: var(--green); color: var(--green); }
+
+/* People on site */
+.people-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
+}
+.card-label {
+  font-size: 0.72rem; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px;
+}
+.people-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.person-chip {
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 12px; font-size: 0.82rem; font-weight: 600;
+}
+
+/* Action items */
+.action-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
+}
+.action-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+}
+.action-item:last-child { border-bottom: none; }
+.action-check {
+  width: 22px; height: 22px; border-radius: 6px;
+  border: 2px solid var(--border); background: none;
+  flex-shrink: 0; cursor: pointer; margin-top: 1px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; transition: all 0.15s;
+}
+.action-check.done { background: var(--green); border-color: var(--green); color: #071810; }
+.action-text { font-size: 0.9rem; line-height: 1.4; flex: 1; }
+.action-text.done { text-decoration: line-through; color: var(--muted); }
+.action-source { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+.action-priority { font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+.prio-high { background: #2a1010; color: var(--red); }
+.prio-med  { background: #2a2010; color: var(--yellow); }
+
+/* Today's timeline */
+.timeline { margin-bottom: 14px; }
+.timeline-item {
+  display: flex; gap: 12px; margin-bottom: 14px;
+}
+.timeline-line {
+  display: flex; flex-direction: column; align-items: center; flex-shrink: 0;
+}
+.timeline-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent); flex-shrink: 0; margin-top: 5px;
+}
+.timeline-bar { width: 2px; background: var(--border); flex: 1; margin-top: 4px; }
+.timeline-content {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 14px; flex: 1;
+  font-size: 0.88rem; line-height: 1.5;
+}
+.timeline-time { font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+.timeline-flags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.flag {
+  font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 4px;
+  text-transform: uppercase; letter-spacing: 0.03em;
+}
+.flag-issue { background: #2a1010; color: var(--red); }
+.flag-co    { background: #0e2a1a; color: var(--green); }
+.flag-photo { background: #10202a; color: var(--accent); }
+
+/* ══ PASTE INPUT ══ */
+.paste-card {
+  background: var(--card); border: 1.5px solid var(--border);
+  border-radius: 14px; padding: 16px; margin-bottom: 14px;
+}
+.paste-card:focus-within { border-color: var(--accent); }
+.paste-label {
+  font-size: 0.72rem; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;
+}
+#pasteInput {
+  width: 100%; background: var(--bg);
+  border: 1.5px solid var(--border); border-radius: 9px;
+  padding: 14px; color: var(--text);
+  font-size: 1rem; line-height: 1.65;
+  min-height: 140px; resize: vertical; font-family: inherit;
+  transition: border-color 0.15s;
+}
+#pasteInput:focus { outline: none; border-color: var(--accent); }
+#pasteInput::placeholder { color: var(--muted); font-size: 0.92rem; }
+.paste-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; }
+.char-count { font-size: 0.75rem; color: var(--muted); }
+.btn-row { display: flex; gap: 8px; }
+
+/* ══ Buttons ══ */
+.btn {
+  padding: 11px 20px; border-radius: 10px; border: none;
+  font-weight: 700; cursor: pointer; font-size: 0.9rem;
+  transition: opacity 0.15s; white-space: nowrap;
+}
+.btn:active { opacity: 0.75; transform: scale(0.98); }
+.btn-primary { background: var(--green); color: #071810; }
+.btn-ghost { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+.btn-sm { padding: 7px 14px; font-size: 0.82rem; border-radius: 8px; }
+.btn-danger { background: #2a1010; color: var(--red); border: 1px solid #5a2020; }
+.btn-full { width: 100%; padding: 14px; font-size: 1rem; border-radius: 12px; }
+
+/* ══ Parsed preview ══ */
+.parsed-card {
+  background: var(--card); border: 1.5px solid var(--accent);
+  border-radius: 14px; padding: 16px; margin-bottom: 14px;
+  display: none;
+}
+.parsed-card.show { display: block; }
+.parsed-title { font-weight: 700; color: var(--accent); font-size: 0.88rem; margin-bottom: 12px; }
+.parsed-grid { display: grid; grid-template-columns: 90px 1fr; gap: 5px 10px; font-size: 0.88rem; }
+.pl { color: var(--muted); padding-top: 1px; }
+.pv { line-height: 1.45; }
+.pv-issue { color: var(--yellow); }
+.pv-cost  { color: var(--green); }
+.parsed-footer { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+/* ══ History page ══ */
+.filter-row { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; }
+.filter-chip {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 20px; padding: 6px 14px; font-size: 0.8rem; font-weight: 600;
+  cursor: pointer; white-space: nowrap; color: var(--muted); transition: all 0.15s;
+}
+.filter-chip.active { background: var(--accent); border-color: var(--accent); color: #0d1117; }
+.day-group { margin-bottom: 18px; }
+.day-label {
+  font-size: 0.75rem; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px;
+  padding-left: 2px;
+}
+.hist-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 11px; padding: 13px 14px; margin-bottom: 8px;
+  cursor: pointer; transition: border-color 0.15s;
+}
+.hist-card:hover, .hist-card:active { border-color: #3d4f6e; }
+.hist-card.expanded { border-color: var(--accent); }
+.hist-summary { font-size: 0.9rem; line-height: 1.45; margin-bottom: 6px; }
+.hist-meta { font-size: 0.78rem; color: var(--muted); }
+.hist-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+.hist-detail {
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+  display: none;
+}
+.hist-detail.show { display: block; }
+.hist-raw {
+  background: var(--bg); border-radius: 7px; padding: 10px 12px;
+  font-size: 0.82rem; line-height: 1.6; color: var(--muted);
+  white-space: pre-wrap; margin-top: 8px;
+}
+.detail-grid { display: grid; grid-template-columns: 90px 1fr; gap: 4px 8px; font-size: 0.83rem; margin-bottom: 8px; }
+.dl { color: var(--muted); }
+
+/* ══ Report page ══ */
+.report-controls { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.report-output {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px; font-size: 0.82rem; line-height: 1.7; font-family: 'SF Mono', monospace;
+  white-space: pre-wrap; display: none;
+}
+.report-output.show { display: block; }
+
+/* ══ Empty states ══ */
+.empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 0.9rem; }
+.empty .empty-icon { font-size: 2.5rem; margin-bottom: 10px; }
+
+/* ══ Toast ══ */
+.toast {
+  position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+  background: #1e2d3a; border: 1px solid var(--accent);
+  color: var(--text); padding: 10px 20px; border-radius: 20px;
+  font-size: 0.85rem; font-weight: 600;
+  opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 999;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+
+/* ══ Action item form ══ */
+.add-action-row { display: flex; gap: 8px; margin-top: 10px; }
+.add-action-input {
+  flex: 1; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: 0.88rem;
+}
+.add-action-input:focus { outline: none; border-color: var(--accent); }
+
+/* ══ File upload drop zone ══ */
+.drop-zone {
+  border: 1.5px dashed var(--border); border-radius: 9px;
+  padding: 14px; text-align: center; cursor: pointer;
+  color: var(--muted); font-size: 0.82rem; transition: all 0.15s;
+  margin-bottom: 10px;
+}
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: var(--accent); color: var(--accent); background: #0e1e33;
+}
+.drop-zone input[type=file] { display: none; }
+.file-name {
+  font-size: 0.78rem; color: var(--green); margin-top: 4px;
+  display: none;
+}
+.file-name.show { display: block; }
+
+/* ══ Mobile scrollbar ══ */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>📋 Site Log</h1>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="project-badge">4429 S Buttermilk</span>
+      <span id="syncDot" title="Memory sync status" style="width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;cursor:pointer;flex-shrink:0" onclick="showPage('report')"></span>
+    </div>
+  </div>
+  <div class="date-row">
+    <span class="date-display" id="dateDisplay" onclick="toggleDatePicker()"></span>
+    <span class="today-chip" id="todayChip" onclick="jumpToday()">Today</span>
+    <input type="date" id="logDate" onchange="onDateChange()">
+  </div>
+</header>
+
+<!-- ══ TODAY PAGE ══ -->
+<div id="page-today" class="page active">
+<div class="container">
+
+  <!-- Paste / Add update -->
+  <div class="paste-card" id="pasteCard">
+    <div class="paste-label" id="pasteLabel">Add Update for Today</div>
+
+    <!-- File drop zone -->
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()"
+         ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+      <input type="file" id="fileInput" accept=".txt,.md,.json,.dax,.log,text/*"
+             onchange="onFileSelect(event)">
+      📁 Drop file here or tap to upload — .txt, .md, .json, .dax
+      <div class="file-name" id="fileName"></div>
+    </div>
+
+    <textarea id="pasteInput"
+      placeholder="Paste voice transcript, Whisper text, or Claude daily log notes here.&#10;&#10;Just describe what happened — who was on site, what they did, any issues or change orders."
+      oninput="updateCharCount()"
+    ></textarea>
+    <div class="paste-actions">
+      <span class="char-count" id="charCount"></span>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-sm" onclick="clearInput()">Clear</button>
+        <button class="btn btn-primary btn-sm" onclick="parseAndPreview()">▶ Add to Log</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parsed preview -->
+  <div class="parsed-card" id="parsedCard">
+    <div class="parsed-title">Review before saving</div>
+    <div class="parsed-grid">
+      <span class="pl">Trade(s):</span>  <span class="pv" id="pTrade">—</span>
+      <span class="pl">People:</span>    <span class="pv" id="pPerson">—</span>
+      <span class="pl">Activity:</span>  <span class="pv" id="pActivity">—</span>
+      <span class="pl">Location:</span>  <span class="pv" id="pLocation">—</span>
+      <span class="pl">Issues:</span>    <span class="pv pv-issue" id="pIssue">None</span>
+      <span class="pl" id="costRow" style="display:none">Cost:</span>
+      <span class="pv pv-cost" id="pCost" style="display:none"></span>
+    </div>
+    <!-- Action items extracted -->
+    <div id="pActionItems" style="margin-top:10px; display:none">
+      <div class="card-label" style="margin-bottom:6px">Action Items Extracted</div>
+      <div id="pActionList"></div>
+    </div>
+    <div class="parsed-footer">
+      <button class="btn btn-primary btn-sm" onclick="saveEntry()">✓ Save Entry</button>
+      <button class="btn btn-ghost btn-sm" onclick="discardParsed()">✕ Discard</button>
+    </div>
+  </div>
+
+  <!-- Today's status pills -->
+  <div class="status-bar" id="statusBar"></div>
+
+  <!-- People on site today -->
+  <div id="peopleCard" style="display:none" class="people-card">
+    <div class="card-label">On Site Today</div>
+    <div class="people-chips" id="peopleChips"></div>
+  </div>
+
+  <!-- Open action items -->
+  <div id="actionCard" style="display:none" class="action-card">
+    <div class="card-label" style="display:flex; justify-content:space-between; align-items:center">
+      <span>Action Items</span>
+      <span id="actionCountBadge" style="color:var(--yellow);font-size:0.75rem;font-weight:700"></span>
+    </div>
+    <div id="actionList"></div>
+    <div class="add-action-row">
+      <input class="add-action-input" id="newActionInput" placeholder="Add action item manually..." onkeydown="if(event.key==='Enter')addManualAction()">
+      <button class="btn btn-ghost btn-sm" onclick="addManualAction()">Add</button>
+    </div>
+  </div>
+
+  <!-- Today's timeline -->
+  <div id="timelineSection" style="display:none">
+    <div class="card-label" style="margin-bottom:8px">Today's Log</div>
+    <div class="timeline" id="timelineContainer"></div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty" id="emptyToday">
+    <div class="empty-icon">🏗️</div>
+    Paste your first site update above.<br>
+    <span style="font-size:0.8rem;color:var(--muted)">Voice transcript, Whisper text, or plain notes all work.</span>
+  </div>
+
+</div>
+</div>
+
+<!-- ══ HISTORY PAGE ══ -->
+<div id="page-history" class="page">
+<div class="container">
+  <div class="filter-row">
+    <span class="filter-chip active" onclick="setFilter('all',this)">All</span>
+    <span class="filter-chip" onclick="setFilter('week',this)">This Week</span>
+    <span class="filter-chip" onclick="setFilter('issues',this)">Issues</span>
+    <span class="filter-chip" onclick="setFilter('co',this)">Change Orders</span>
+  </div>
+  <div id="historyContainer"></div>
+</div>
+</div>
+
+<!-- ══ REPORT PAGE ══ -->
+<div id="page-report" class="page">
+<div class="container">
+  <div class="action-card">
+    <div class="card-label" style="margin-bottom:10px">Weekly Report</div>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:14px">
+      Compiles all log entries into a formatted weekly summary ready to copy into an email or report doc.
+    </p>
+    <div class="report-controls">
+      <div style="display:flex;align-items:center;gap:10px">
+        <label style="font-size:0.82rem;color:var(--muted);white-space:nowrap">Week of:</label>
+        <input type="date" id="weekStart" style="font-size:0.85rem;padding:6px 10px;display:inline;flex:1">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="generateReport()">Generate Weekly Report</button>
+    </div>
+    <div class="report-output" id="reportOutput"></div>
+    <div id="copyRow" style="display:none;margin-top:10px">
+      <button class="btn btn-ghost btn-full" onclick="copyReport()">📋 Copy to Clipboard</button>
+    </div>
+  </div>
+
+  <!-- Sync Claude Memory -->
+  <div class="action-card" style="margin-top:14px">
+    <div class="card-label" style="margin-bottom:4px;display:flex;align-items:center;gap:8px">
+      Claude Memory Sync
+      <span id="syncStatus" style="font-size:0.72rem;font-weight:600;color:var(--muted)">● Not connected</span>
+    </div>
+    <p style="color:var(--muted);font-size:0.85rem;margin-bottom:14px">
+      Connect your memory folder once — then every entry you save <strong style="color:var(--text)">automatically updates</strong> Claude's working memory.
+      No downloads, no drag-and-drop. Works best when opened via <code style="background:var(--card2);padding:1px 5px;border-radius:4px;font-size:0.78rem">start-sitelog.sh</code>.
+    </p>
+    <div id="syncConnectUI">
+      <button class="btn btn-primary btn-full" onclick="connectMemoryFolder()">🔗 Connect Memory Folder</button>
+      <p style="color:var(--muted);font-size:0.78rem;margin-top:8px;text-align:center">
+        You'll pick <code style="background:var(--card2);padding:1px 4px;border-radius:3px">~/.claude/projects/-Users-grantgulker/memory/</code> once.<br>
+        After that, memory updates silently every time you save a log entry.
+      </p>
+    </div>
+    <div id="syncConnectedUI" style="display:none">
+      <div style="background:var(--green-bg,#0e2a1a);border:1px solid var(--green);border-radius:9px;padding:12px;margin-bottom:12px;font-size:0.85rem">
+        ✓ <strong style="color:var(--green)">Auto-sync active</strong> — memory updates every time you save an entry.
+        <div style="color:var(--muted);font-size:0.78rem;margin-top:4px" id="lastSyncTime"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" style="flex:1" onclick="manualSync()">Sync Now</button>
+        <button class="btn btn-ghost btn-sm" onclick="disconnectMemory()">Disconnect</button>
+      </div>
+    </div>
+    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+      <button class="btn btn-ghost btn-full btn-sm" onclick="exportMemory()">⬇ Download snapshot instead (manual fallback)</button>
+    </div>
+    <div id="memoryPreview" style="display:none;margin-top:10px">
+      <div class="report-output show" id="memoryOutput" style="max-height:180px;overflow-y:auto"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══ Bottom Nav ══ -->
+<div class="bottom-nav">
+  <div class="nav-item active" id="nav-today" onclick="showPage('today')">
+    <span class="nav-icon">📋</span>Today
+  </div>
+  <div class="nav-item" id="nav-history" onclick="showPage('history')">
+    <span class="nav-icon">🗂️</span>History
+  </div>
+  <div class="nav-item" id="nav-report" onclick="showPage('report')">
+    <span class="nav-icon">📄</span>Report
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ State ══
+let entries   = JSON.parse(localStorage.getItem('siteLogEntries')   || '[]');
+let actions   = JSON.parse(localStorage.getItem('siteLogActions')   || '[]');
+let pending   = null;
+let histFilter = 'all';
+let memoryDirHandle = null; // File System Access API handle
+
+// ══ IndexedDB helpers for persisting directory handle ══
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open('siteLogDB', 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore('handles');
+    req.onsuccess = e => res(e.target.result);
+    req.onerror   = e => rej(e);
+  });
+}
+async function getStoredHandle() {
+  try {
+    const db = await openDB();
+    return new Promise(res => {
+      const tx = db.transaction('handles','readonly');
+      const req = tx.objectStore('handles').get('memoryDir');
+      req.onsuccess = () => res(req.result || null);
+      req.onerror   = () => res(null);
+    });
+  } catch { return null; }
+}
+async function storeHandle(handle) {
+  try {
+    const db = await openDB();
+    return new Promise(res => {
+      const tx = db.transaction('handles','readwrite');
+      tx.objectStore('handles').put(handle, 'memoryDir');
+      tx.oncomplete = () => res(true);
+    });
+  } catch { return false; }
+}
+async function removeHandle() {
+  try {
+    const db = await openDB();
+    return new Promise(res => {
+      const tx = db.transaction('handles','readwrite');
+      tx.objectStore('handles').delete('memoryDir');
+      tx.oncomplete = () => res(true);
+    });
+  } catch { return false; }
+}
+
+// ══ Memory sync — connect / auto-write ══
+async function initMemorySync() {
+  if (!('showDirectoryPicker' in window)) {
+    // File System Access API not available (file:// or old browser)
+    return;
+  }
+  const handle = await getStoredHandle();
+  if (!handle) return;
+  // Check if permission is still granted without prompting
+  try {
+    const perm = await handle.queryPermission({ mode: 'readwrite' });
+    if (perm === 'granted') {
+      memoryDirHandle = handle;
+      updateSyncUI(true);
+    } else {
+      // Permission needs re-granting — show reconnect prompt
+      updateSyncUI(false, 'Permission expired — reconnect below');
+    }
+  } catch { /* handle invalid */ }
+}
+
+function updateSyncUI(connected, msg) {
+  const dot    = document.getElementById('syncDot');
+  const status = document.getElementById('syncStatus');
+  const conn   = document.getElementById('syncConnectedUI');
+  const notConn = document.getElementById('syncConnectUI');
+  const fsaUnavailable = !('showDirectoryPicker' in window);
+
+  if (fsaUnavailable) {
+    status.textContent = '● file:// mode — use start-sitelog.sh for auto-sync';
+    status.style.color = 'var(--muted)';
+    dot.style.background = 'var(--muted)';
+    notConn.innerHTML = `<p style="color:var(--muted);font-size:0.82rem">
+      Auto-sync requires serving over HTTP.<br>
+      Run <code style="background:var(--card2);padding:1px 5px;border-radius:4px">./start-sitelog.sh</code> then open
+      <code style="background:var(--card2);padding:1px 5px;border-radius:4px">http://localhost:3030/daily-log.html</code>
+    </p>`;
+    return;
+  }
+  if (connected) {
+    dot.style.background = 'var(--green)';
+    status.textContent = '● Live sync on';
+    status.style.color = 'var(--green)';
+    conn.style.display = '';
+    notConn.style.display = 'none';
+    const last = localStorage.getItem('lastMemorySync');
+    const dirName = localStorage.getItem('memoryDirName') || 'connected folder';
+    if (last) document.getElementById('lastSyncTime').textContent =
+      `Last synced ${new Date(last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} → ${dirName}`;
+  } else {
+    dot.style.background = '#f59e0b';
+    status.textContent = msg || '● Not connected';
+    status.style.color = '#f59e0b';
+    conn.style.display = 'none';
+    notConn.style.display = '';
+  }
+}
+
+async function connectMemoryFolder() {
+  if (!('showDirectoryPicker' in window)) {
+    showToast('Open via start-sitelog.sh to enable auto-sync');
+    return;
+  }
+  try {
+    // Let user pick any writable folder (Desktop, Documents, etc.)
+    // macOS blocks hidden dirs like ~/.claude/ from browser pickers
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    await storeHandle(handle);
+    memoryDirHandle = handle;
+    localStorage.setItem('memoryDirName', handle.name);
+    updateSyncUI(true);
+    await writeMemoryFile();
+    showToast('✓ Connected — auto-syncing on every save');
+  } catch (e) {
+    if (e.name !== 'AbortError') {
+      // Fall back to download-based flow
+      showToast('Folder picker blocked — use the download button below');
+      document.getElementById('syncConnectUI').innerHTML = `
+        <p style="color:var(--yellow);font-size:0.82rem;margin-bottom:10px">
+          ⚠ macOS blocked direct folder access. Use the download button — the watcher script below will auto-copy it for you.
+        </p>`;
+    }
+  }
+}
+
+async function disconnectMemory() {
+  await removeHandle();
+  memoryDirHandle = null;
+  updateSyncUI(false);
+  showToast('Memory folder disconnected');
+}
+
+async function manualSync() {
+  if (!memoryDirHandle) { showToast('Not connected — connect folder first'); return; }
+  // Re-request permission in case it lapsed
+  try {
+    const perm = await memoryDirHandle.requestPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') { showToast('Permission denied'); return; }
+  } catch { showToast('Permission error'); return; }
+  await writeMemoryFile();
+  showToast('✓ Memory synced');
+}
+
+async function writeMemoryFile() {
+  if (!memoryDirHandle) return;
+  try {
+    const fileHandle = await memoryDirHandle.getFileHandle('project_buttermilk_sitelog.md', { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(generateMemoryContent());
+    await writable.close();
+    const now = new Date().toISOString();
+    localStorage.setItem('lastMemorySync', now);
+    document.getElementById('lastSyncTime').textContent =
+      'Last synced ' + new Date(now).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  } catch (e) {
+    console.error('Memory write failed:', e);
+    showToast('Write failed — check folder permission');
+  }
+}
+
+// Shared content generator used by both auto-write and manual download
+function generateMemoryContent() {
+  const openActions = actions.filter(a => !a.done);
+  const issues      = entries.filter(e => e.parsed.flags?.hasIssue).slice(0, 10);
+  const cos         = entries.filter(e => e.parsed.flags?.hasChangeOrder).slice(0, 10);
+  const cutoff      = addDays(todayISO, -7);
+  const recentWeek  = entries.filter(e => e.date >= cutoff);
+  const allPeople   = [...new Set(entries.flatMap(e => {
+    const p = e.parsed.person || '';
+    return p === 'Not specified' ? [] : p.split(',').map(x => x.trim()).filter(Boolean);
+  }))];
+
+  let md = `---\nname: Buttermilk Site Log — Working Memory\n`;
+  md += `description: Current project state for 4429 S Buttermilk — open action items, recent activity, issues, subs on site. Updated ${formatDate(todayISO)}.\n`;
+  md += `type: project\n---\n\n`;
+  md += `## Project: 4429 S Buttermilk (ServeOne)\n\n`;
+  md += `_Snapshot generated ${new Date().toLocaleString()} · ${entries.length} total log entries_\n\n`;
+
+  if (openActions.length) {
+    md += `## Open Action Items (${openActions.length})\n`;
+    openActions.slice(0,25).forEach(a => {
+      md += `- [ ] ${a.text}`;
+      if (a.source) md += ` _(${a.source})_`;
+      md += '\n';
+    });
+    md += '\n';
+  }
+
+  if (recentWeek.length) {
+    md += `## Recent Activity (last 7 days)\n`;
+    const byDate = {};
+    recentWeek.forEach(e => { if (!byDate[e.date]) byDate[e.date]=[]; byDate[e.date].push(e); });
+    Object.keys(byDate).sort().reverse().forEach(d => {
+      md += `\n**${formatDate(d)}**\n`;
+      byDate[d].forEach(e => {
+        md += `- ${e.parsed.activity || e.text.slice(0,100)}\n`;
+        if (e.parsed.person && e.parsed.person !== 'Not specified')
+          md += `  - People: ${e.parsed.person}\n`;
+      });
+    });
+    md += '\n';
+  }
+
+  if (issues.length) {
+    md += `## Flagged Issues\n`;
+    issues.forEach(e => md += `- [${formatDate(e.date)}] ${e.parsed.issue}\n`);
+    md += '\n';
+  }
+  if (cos.length) {
+    md += `## Change Orders / Cost Impacts\n`;
+    cos.forEach(e => md += `- [${formatDate(e.date)}] ${e.parsed.cost}\n`);
+    md += '\n';
+  }
+  if (allPeople.length) {
+    md += `## Subs / People On Site\n`;
+    md += allPeople.map(p => `- ${p}`).join('\n') + '\n\n';
+  }
+
+  md += `**Why:** Keeps Claude Code up to date on active construction project without re-explaining context each session.\n`;
+  md += `**How to apply:** Reference this when Grant mentions site activity, subs, action items, or asks about what's open on Buttermilk.\n`;
+  return md;
+}
+
+// ══ Date setup ══
+const todayISO = new Date().toISOString().split('T')[0];
+let currentDate = todayISO;
+
+function initDate() {
+  document.getElementById('logDate').value = currentDate;
+  document.getElementById('weekStart').value = getMondayOf(currentDate);
+  renderDateDisplay();
+}
+
+function renderDateDisplay() {
+  const isToday = currentDate === todayISO;
+  document.getElementById('dateDisplay').textContent = formatDate(currentDate);
+  document.getElementById('todayChip').style.display = isToday ? 'none' : '';
+  const label = document.getElementById('pasteLabel');
+  label.textContent = isToday ? 'Add Update for Today' : `Add Update for ${formatDate(currentDate)}`;
+}
+
+function toggleDatePicker() {
+  const inp = document.getElementById('logDate');
+  inp.classList.toggle('visible');
+  if (inp.classList.contains('visible')) inp.focus();
+}
+
+function onDateChange() {
+  currentDate = document.getElementById('logDate').value;
+  document.getElementById('logDate').classList.remove('visible');
+  renderDateDisplay();
+  renderToday();
+}
+
+function jumpToday() {
+  currentDate = todayISO;
+  document.getElementById('logDate').value = todayISO;
+  renderDateDisplay();
+  renderToday();
+}
+
+// ══ Navigation ══
+function showPage(name) {
+  ['today','history','report'].forEach(p => {
+    document.getElementById('page-'+p).classList.toggle('active', p===name);
+    document.getElementById('nav-'+p).classList.toggle('active', p===name);
+  });
+  if (name==='history') renderHistory();
+  if (name==='report')  initReport();
+}
+
+// ══ File upload & drag-drop ══
+function onFileSelect(event) {
+  const file = event.target.files[0];
+  if (file) loadFile(file);
+}
+
+function onDragOver(event) {
+  event.preventDefault();
+  document.getElementById('dropZone').classList.add('dragover');
+}
+
+function onDragLeave() {
+  document.getElementById('dropZone').classList.remove('dragover');
+}
+
+function onDrop(event) {
+  event.preventDefault();
+  document.getElementById('dropZone').classList.remove('dragover');
+  const file = event.dataTransfer.files[0];
+  if (file) loadFile(file);
+}
+
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result;
+    const ta = document.getElementById('pasteInput');
+    ta.value = text;
+    updateCharCount();
+    ta.focus();
+    const fn = document.getElementById('fileName');
+    fn.textContent = `✓ Loaded: ${file.name} (${Math.round(file.size/1024*10)/10} KB)`;
+    fn.classList.add('show');
+    showToast(`Loaded ${file.name}`);
+  };
+  reader.readAsText(file);
+}
+
+// ══ Manual memory download (fallback when File System Access unavailable) ══
+function exportMemory() {
+  const md = generateMemoryContent();
+
+  const prev = document.getElementById('memoryPreview');
+  const out  = document.getElementById('memoryOutput');
+  out.textContent = md;
+  prev.style.display = '';
+
+  const blob = new Blob([md], { type: 'text/markdown' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = 'project_buttermilk_sitelog.md';
+  a.click();
+  URL.revokeObjectURL(url);
+
+  showToast('Downloaded — drop in ~/.claude/…/memory/');
+}
+
+// ══ Input ══
+function updateCharCount() {
+  const n = document.getElementById('pasteInput').value.length;
+  document.getElementById('charCount').textContent = n > 0 ? `${n} chars` : '';
+}
+function clearInput() {
+  document.getElementById('pasteInput').value = '';
+  updateCharCount();
+}
+
+// ══ Parse & Preview ══
+function parseAndPreview() {
+  const text = document.getElementById('pasteInput').value.trim();
+  if (!text) { showToast('Paste some notes first'); return; }
+  pending = { text, parsed: parseText(text), date: currentDate, ts: new Date().toISOString() };
+
+  const p = pending.parsed;
+  document.getElementById('pTrade').textContent    = p.trade    || '—';
+  document.getElementById('pPerson').textContent   = p.person   || '—';
+  document.getElementById('pActivity').textContent = p.activity || text.slice(0,120);
+  document.getElementById('pLocation').textContent = p.location || 'Site';
+  document.getElementById('pIssue').textContent    = p.issue    || 'None noted';
+
+  const hasCost = p.cost;
+  document.getElementById('costRow').style.display = hasCost ? '' : 'none';
+  document.getElementById('pCost').style.display   = hasCost ? '' : 'none';
+  if (hasCost) document.getElementById('pCost').textContent = p.cost;
+
+  // Action items extracted
+  if (p.actionItems && p.actionItems.length) {
+    document.getElementById('pActionItems').style.display = '';
+    document.getElementById('pActionList').innerHTML = p.actionItems.map((a,i) =>
+      `<div class="action-item">
+        <div class="action-check" id="pac-${i}"></div>
+        <div><div class="action-text">${escHtml(a.text)}</div>
+        ${a.priority==='high'?'<span class="action-priority prio-high">urgent</span>':''}</div>
+      </div>`
+    ).join('');
+  } else {
+    document.getElementById('pActionItems').style.display = 'none';
+  }
+
+  document.getElementById('parsedCard').classList.add('show');
+  document.getElementById('parsedCard').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ══ Parser ══
+function parseText(text) {
+  const lower = text.toLowerCase();
+
+  // Trades
+  const tradeMap = [
+    ['plumb|drain|pip','Plumbing'],
+    ['frame|framing','Framing'],
+    ['drywall|gyp','Drywall'],
+    ['electric','Electrical'],
+    ['hvac|mechanical|mechan','HVAC/Mech'],
+    ['concrete','Concrete'],
+    ['roofing','Roofing'],
+    ['paint','Painting'],
+    ['floor','Flooring'],
+    ['ceiling','Ceiling'],
+    ['pemb|steel|structural|weld','Structural'],
+    ['tile','Tile'],
+  ];
+  const trades = [];
+  tradeMap.forEach(([pat,name]) => { if(new RegExp(pat).test(lower) && !trades.includes(name)) trades.push(name); });
+
+  // People — proper names and known subs
+  const knownSubs = ['Halyard','Genzink','Troost','ServeOne','Genzink Steel','Halyard CO'];
+  const foundSubs = knownSubs.filter(s => lower.includes(s.toLowerCase()));
+  const nameMatches = [...new Set(text.match(/\b[A-Z][a-z]+ [A-Z][a-z]+\b/g) || [])];
+  const allPeople = [...new Set([...nameMatches, ...foundSubs])];
+
+  // Issues
+  const issuePats = /issue|problem|concern|out of plumb|delay|wrong|incorrect|damage|fail|broke|error|not right|off by|rejected|punch|defect/i;
+  const issueSentences = text.split(/[.!?]+/)
+    .filter(s => issuePats.test(s) && s.trim().length > 10)
+    .map(s => s.trim()).filter(Boolean);
+
+  // Action items — look for directive language
+  const actionPats = /need to|follow up|follow-up|call|confirm|get|order|schedule|check|send|submit|request|remind|make sure|approve|review|coordinate|verify/i;
+  const actionItems = text.split(/[.!?\n]+/)
+    .filter(s => actionPats.test(s) && s.trim().length > 10)
+    .map(s => ({
+      text: s.trim().replace(/^[-•*]\s*/, ''),
+      priority: /urgent|asap|today|immediately|by eod|end of day/i.test(s) ? 'high' : 'normal',
+      done: false,
+      date: currentDate
+    }))
+    .filter(a => a.text.length > 5);
+
+  // Cost
+  const costMatch = text.match(/\$[\d,]+(?:k)?(?:\s*(?:extra|additional|change order|CO|more))?/i);
+  const isChangeOrder = /change order|CO\b/i.test(text);
+
+  // Activity: first 2 good sentences
+  const sentences = text.split(/[.!?]+/).map(s=>s.trim()).filter(s=>s.length>20);
+  const activity = sentences.slice(0,2).join('. ');
+
+  // Location
+  const locWords = ['bathroom','restroom','exterior','interior','roof','lobby','office','warehouse','bay','suite','floor','wall','ceiling'];
+  const locs = [...new Set(locWords.filter(w => lower.includes(w)))];
+
+  return {
+    trade:    trades.length ? trades.join(', ') : 'General',
+    person:   allPeople.length ? allPeople.join(', ') : 'Not specified',
+    activity,
+    location: locs.length ? locs.map(capitalize).join(', ') : 'Site',
+    issue:    issueSentences.join(' | ') || '',
+    cost:     costMatch ? costMatch[0] + (isChangeOrder ? ' — change order' : '') : '',
+    actionItems,
+    flags: {
+      hasIssue:      issueSentences.length > 0,
+      hasChangeOrder: isChangeOrder && !!costMatch,
+      needsPhoto:    /photo|picture|pic\b|document|image/i.test(text),
+    }
+  };
+}
+
+// ══ Save ══
+function saveEntry() {
+  if (!pending) return;
+
+  // Save entry
+  entries.unshift(pending);
+  localStorage.setItem('siteLogEntries', JSON.stringify(entries));
+
+  // Merge action items into global action list
+  if (pending.parsed.actionItems && pending.parsed.actionItems.length) {
+    const newActions = pending.parsed.actionItems.map(a => ({
+      ...a, id: Date.now() + Math.random(), source: formatDate(pending.date)
+    }));
+    actions = [...newActions, ...actions];
+    localStorage.setItem('siteLogActions', JSON.stringify(actions));
+  }
+
+  document.getElementById('parsedCard').classList.remove('show');
+  clearInput();
+  pending = null;
+
+  showToast('✓ Entry saved');
+  renderToday();
+
+  // Auto-sync memory if connected
+  if (memoryDirHandle) writeMemoryFile();
+}
+
+function discardParsed() {
+  pending = null;
+  document.getElementById('parsedCard').classList.remove('show');
+}
+
+// ══ Today rendering ══
+function renderToday() {
+  const dayEntries = entries.filter(e => e.date === currentDate);
+  const isEmpty = dayEntries.length === 0;
+
+  document.getElementById('emptyToday').style.display = isEmpty ? '' : 'none';
+  document.getElementById('statusBar').style.display = isEmpty ? 'none' : '';
+  document.getElementById('timelineSection').style.display = isEmpty ? 'none' : '';
+
+  if (!isEmpty) {
+    // Status pills
+    const allPeople = [...new Set(dayEntries.flatMap(e => {
+      const p = e.parsed.person || '';
+      return p === 'Not specified' ? [] : p.split(',').map(x=>x.trim()).filter(Boolean);
+    }))];
+    const issues = dayEntries.filter(e => e.parsed.flags?.hasIssue);
+    const cos    = dayEntries.filter(e => e.parsed.flags?.hasChangeOrder);
+
+    let pills = `<span class="stat-pill">🏗️ ${dayEntries.length} update${dayEntries.length!==1?'s':''}</span>`;
+    if (allPeople.length) pills += `<span class="stat-pill">👤 ${allPeople.length} person${allPeople.length!==1?'s':''}</span>`;
+    if (issues.length) pills += `<span class="stat-pill has-issues">⚠ ${issues.length} issue${issues.length!==1?'s':''}</span>`;
+    if (cos.length)    pills += `<span class="stat-pill has-co">$ ${cos.length} change order${cos.length!==1?'s':''}</span>`;
+    document.getElementById('statusBar').innerHTML = pills;
+
+    // People
+    const peopleCard = document.getElementById('peopleCard');
+    if (allPeople.length) {
+      peopleCard.style.display = '';
+      document.getElementById('peopleChips').innerHTML =
+        allPeople.map(p=>`<span class="person-chip">${escHtml(p)}</span>`).join('');
+    } else {
+      peopleCard.style.display = 'none';
+    }
+
+    // Timeline
+    document.getElementById('timelineContainer').innerHTML = dayEntries.map((e,i) => {
+      const isLast = i === dayEntries.length-1;
+      const time   = e.ts ? new Date(e.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '';
+      const f = e.parsed.flags || {};
+      return `
+      <div class="timeline-item">
+        <div class="timeline-line">
+          <div class="timeline-dot"></div>
+          ${!isLast ? '<div class="timeline-bar"></div>' : ''}
+        </div>
+        <div class="timeline-content">
+          ${time ? `<div class="timeline-time">${time}</div>` : ''}
+          <div>${escHtml(e.parsed.activity || e.text.slice(0,120))}</div>
+          ${e.parsed.person && e.parsed.person!=='Not specified' ? `<div style="color:var(--accent);font-size:0.78rem;margin-top:4px">👤 ${escHtml(e.parsed.person)}</div>` : ''}
+          ${e.parsed.issue ? `<div style="color:var(--yellow);font-size:0.82rem;margin-top:4px">⚠ ${escHtml(e.parsed.issue)}</div>` : ''}
+          ${e.parsed.cost  ? `<div style="color:var(--green);font-size:0.82rem;margin-top:2px">$ ${escHtml(e.parsed.cost)}</div>` : ''}
+          <div class="timeline-flags">
+            ${f.hasIssue ? '<span class="flag flag-issue">Issue</span>' : ''}
+            ${f.hasChangeOrder ? '<span class="flag flag-co">Change Order</span>' : ''}
+            ${f.needsPhoto ? '<span class="flag flag-photo">📷 Photo</span>' : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    document.getElementById('peopleCard').style.display = 'none';
+  }
+
+  renderActionItems();
+}
+
+// ══ Action items ══
+function renderActionItems() {
+  const openActions = actions.filter(a => !a.done);
+  const card = document.getElementById('actionCard');
+
+  if (actions.length === 0 && openActions.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = '';
+  document.getElementById('actionCountBadge').textContent =
+    openActions.length > 0 ? `${openActions.length} open` : 'All done ✓';
+
+  document.getElementById('actionList').innerHTML = actions.slice(0,20).map((a,i) => `
+    <div class="action-item" id="ai-${i}">
+      <div class="action-check ${a.done?'done':''}" onclick="toggleAction(${i})">
+        ${a.done ? '✓' : ''}
+      </div>
+      <div style="flex:1">
+        <div class="action-text ${a.done?'done':''}">${escHtml(a.text)}</div>
+        <div class="action-source">from ${a.source||'manual'}</div>
+      </div>
+      ${a.priority==='high' ? '<span class="action-priority prio-high">urgent</span>' : ''}
+    </div>
+  `).join('');
+}
+
+function toggleAction(i) {
+  actions[i].done = !actions[i].done;
+  localStorage.setItem('siteLogActions', JSON.stringify(actions));
+  renderActionItems();
+}
+
+function addManualAction() {
+  const inp = document.getElementById('newActionInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  actions.unshift({ id: Date.now(), text, done: false, source: 'manual', date: currentDate, priority: 'normal' });
+  localStorage.setItem('siteLogActions', JSON.stringify(actions));
+  inp.value = '';
+  renderActionItems();
+  document.getElementById('actionCard').style.display = '';
+}
+
+// ══ History ══
+function setFilter(f, el) {
+  histFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderHistory();
+}
+
+function renderHistory() {
+  let filtered = [...entries];
+  const monday = getMondayOf(todayISO);
+
+  if (histFilter === 'week')   filtered = filtered.filter(e => e.date >= monday);
+  if (histFilter === 'issues') filtered = filtered.filter(e => e.parsed.flags?.hasIssue);
+  if (histFilter === 'co')     filtered = filtered.filter(e => e.parsed.flags?.hasChangeOrder);
+
+  const container = document.getElementById('historyContainer');
+  if (!filtered.length) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">🗂️</div>No entries found.</div>';
+    return;
+  }
+
+  // Group by date
+  const byDate = {};
+  filtered.forEach(e => { if (!byDate[e.date]) byDate[e.date]=[]; byDate[e.date].push(e); });
+
+  container.innerHTML = Object.keys(byDate).sort().reverse().map(date => {
+    const isToday = date === todayISO;
+    return `
+    <div class="day-group">
+      <div class="day-label">${isToday ? 'Today — ' : ''}${formatDate(date)}</div>
+      ${byDate[date].map((e,i) => {
+        const idx = entries.indexOf(e);
+        const f = e.parsed.flags || {};
+        const time = e.ts ? new Date(e.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '';
+        return `
+        <div class="hist-card" id="hc-${idx}" onclick="toggleHist(${idx})">
+          <div class="hist-summary">${escHtml(e.parsed.activity || e.text.slice(0,110))}</div>
+          <div class="hist-meta">
+            ${e.parsed.trade} ${time?`· ${time}`:''} · ${e.parsed.person||''}
+          </div>
+          <div class="hist-tags">
+            ${f.hasIssue ? '<span class="flag flag-issue">Issue</span>' : ''}
+            ${f.hasChangeOrder ? '<span class="flag flag-co">Change Order</span>' : ''}
+            ${f.needsPhoto ? '<span class="flag flag-photo">Photo</span>' : ''}
+          </div>
+          <div class="hist-detail" id="hd-${idx}">
+            <div class="detail-grid">
+              <span class="dl">Location:</span><span>${escHtml(e.parsed.location||'—')}</span>
+              ${e.parsed.issue ? `<span class="dl">Issue:</span><span style="color:var(--yellow)">${escHtml(e.parsed.issue)}</span>` : ''}
+              ${e.parsed.cost  ? `<span class="dl">Cost:</span><span style="color:var(--green)">${escHtml(e.parsed.cost)}</span>` : ''}
+            </div>
+            <div class="hist-raw">${escHtml(e.text)}</div>
+            <div style="margin-top:8px">
+              <button class="btn btn-danger btn-sm" onclick="deleteEntry(event,${idx})">Delete</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+}
+
+function toggleHist(i) {
+  const d = document.getElementById('hd-'+i);
+  const c = document.getElementById('hc-'+i);
+  d.classList.toggle('show');
+  c.classList.toggle('expanded');
+}
+
+function deleteEntry(event, i) {
+  event.stopPropagation();
+  if (!confirm('Delete this entry?')) return;
+  entries.splice(i,1);
+  localStorage.setItem('siteLogEntries', JSON.stringify(entries));
+  renderHistory();
+  renderToday();
+  showToast('Entry deleted');
+}
+
+// ══ Report ══
+function initReport() {
+  document.getElementById('weekStart').value = getMondayOf(currentDate);
+}
+
+function generateReport() {
+  const ws = document.getElementById('weekStart').value;
+  if (!ws) { showToast('Pick a week start date'); return; }
+  const we = addDays(ws, 6);
+  const week = entries.filter(e => e.date >= ws && e.date <= we);
+
+  const out = document.getElementById('reportOutput');
+  const copyRow = document.getElementById('copyRow');
+
+  if (!week.length) {
+    out.textContent = 'No entries found for that week.';
+    out.classList.add('show');
+    copyRow.style.display = 'none';
+    return;
+  }
+
+  const byDate = {};
+  week.forEach(e => { if(!byDate[e.date]) byDate[e.date]=[]; byDate[e.date].push(e); });
+  const issues = week.filter(e => e.parsed.flags?.hasIssue);
+  const cos    = week.filter(e => e.parsed.flags?.hasChangeOrder);
+
+  let r = `WEEKLY SITE LOG REPORT\n`;
+  r += `Project: 4429 S Buttermilk\n`;
+  r += `Week of: ${formatDate(ws)} – ${formatDate(we)}\n`;
+  r += `Report date: ${formatDate(todayISO)}\n`;
+  r += `${'─'.repeat(52)}\n\n`;
+
+  r += `DAILY ACTIVITY\n\n`;
+  Object.keys(byDate).sort().forEach(d => {
+    r += `${formatDate(d)}\n`;
+    byDate[d].forEach(e => {
+      r += `  • ${e.parsed.activity || e.text.slice(0,100)}\n`;
+      if (e.parsed.person && e.parsed.person !== 'Not specified')
+        r += `    People on site: ${e.parsed.person}\n`;
+    });
+    r += '\n';
+  });
+
+  if (issues.length) {
+    r += `ISSUES / ITEMS FOR ATTENTION\n`;
+    issues.forEach(e => r += `  ⚠  [${formatDate(e.date)}] ${e.parsed.issue}\n`);
+    r += '\n';
+  }
+
+  if (cos.length) {
+    r += `CHANGE ORDERS / COST IMPACTS\n`;
+    cos.forEach(e => r += `  $  [${formatDate(e.date)}] ${e.parsed.cost}\n`);
+    r += '\n';
+  }
+
+  const openActs = actions.filter(a => !a.done);
+  if (openActs.length) {
+    r += `OPEN ACTION ITEMS\n`;
+    openActs.slice(0,15).forEach(a => r += `  ☐  ${a.text} (${a.source||'manual'})\n`);
+    r += '\n';
+  }
+
+  r += `${'─'.repeat(52)}\n`;
+  r += `Total log entries: ${week.length}\n`;
+
+  out.textContent = r;
+  out.classList.add('show');
+  copyRow.style.display = '';
+}
+
+function copyReport() {
+  navigator.clipboard.writeText(document.getElementById('reportOutput').textContent)
+    .then(() => showToast('Copied to clipboard'));
+}
+
+// ══ Utilities ══
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function formatDate(d) {
+  if (!d) return '';
+  const [y,m,day] = d.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const weekdays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const dt = new Date(+y, +m-1, +day);
+  return `${weekdays[dt.getDay()]} ${months[+m-1]} ${+day}`;
+}
+
+function getMondayOf(dateStr) {
+  const d = new Date(dateStr + 'T12:00:00');
+  const diff = (d.getDay()===0) ? -6 : 1 - d.getDay();
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().split('T')[0];
+}
+
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().split('T')[0];
+}
+
+// ══ Boot ══
+initDate();
+renderToday();
+initMemorySync();
+</script>
+</body>
+</html>
